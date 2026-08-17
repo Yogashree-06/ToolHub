@@ -1,0 +1,1 @@
+This build tool intentionally has no skill.md or README.md. Built-in documentation should be used.

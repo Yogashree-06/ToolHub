@@ -1,0 +1,177 @@
+
+Previewing README.md
+Automated Build Sequence
+A Windows automation tool that runs three pipeline steps in order and emails the result of each one:
+
+Build — runs scons.bat (with optional -debug / -release and an optional subset of solutions from sln.lst).
+Cabs — runs cabs.bat (with a config flag and a product flag).
+Install — shares the local vault folder over a temporary SMB share and runs SiTool.exe on the remote target via PsExec.exe.
+Quick start
+Standalone EXE (recommended)
+Download AutomatedBuildSequence.exe from the Releases page of this repository and double-click it. No Python installation required — PsExec is bundled inside the exe.
+
+Run from source
+Launch the GUI via the batch launcher:
+
+Scripts\Run.bat
+Or pass a view path to pre-fill the form:
+
+Scripts\Run.bat "D:\Views\ULTVMQ"
+Run headless from the command line:
+
+python Scripts\AutomatedBuildSequence.py --view "D:\Views\ULTVMQ" <remote-ip>
+Add --clean-build to clean SCons outputs before the Build phase runs:
+
+python Scripts\AutomatedBuildSequence.py --clean-build --view "D:\Views\ULTVMQ" <remote-ip>
+GUI fields
+Field	Purpose
+View Path	Workspace root; scons, cabs, and vault paths are derived from it. A combo box that auto-populates with ULTVMQ git paths found on the machine (via es.exe); you can also type a path directly or click Browse.
+Branch indicator	Displays the current git branch of the selected view path (read-only, shown below the path entry).
+Build (Scons)	Toggle + Config dropdown (All, Debug, Release) + Solutions button (opens a filterable dialog to select a subset of solutions from sln.lst; defaults to all) + Clean build checkbox. When Clean build is selected, ABS cleans SCons outputs before running the normal build. All controls are grayed out when Build is unchecked.
+Cabs	Toggle + Config dropdown + Product dropdown (All, Epiq, Mustang, Aries, Yoda, ProtegoCompact). Grayed out when unchecked.
+Install	Toggle + Config dropdown + Product dropdown + Upgrade dropdown (Patch Upgrade, Full Upgrade). Install Config/Product auto-fill from enabled Cabs values. Grayed out when unchecked.
+Simulator	IP address or hostname of the remote machine where Install runs.
+Check	Verifies the target machine is online and ready (see Target system check).
+Email To	Notification recipient address (defaults to the Windows user UPN).
+Start ABS	Runs the target check (if Install is enabled), saves the cache, and adds the job to the build queue. When a job is already active the button label changes to Add to Queue (N/4).
+Clear & Reset	Wipes the cache file and resets all fields to factory defaults.
+GUI selections are cached to %TEMP%\abs_gui_cache.json and restored on the next launch. A "↺ Restored from previous session" notice appears below the Install section when cached values are loaded.
+
+Solutions selection
+Clicking the Solutions button opens a searchable list of every entry in <view>/vgrDevEnv/build/sln.lst. Select the solutions you want to build; if nothing (or everything) is selected scons runs its default full build. The selection is written to a temporary .lst file and passed to scons.bat via -solutions <file>.
+
+Install — Upgrade type
+The Upgrade dropdown controls the SiTool invocation:
+
+Selection	Effect
+Patch Upgrade (default)	Passes -patchInstall to SiTool.
+Full Upgrade	Runs SiTool without -patchInstall.
+Cabs → Install auto-fill
+When a specific Config or Product is selected in the Cabs section (i.e. not All) while Cabs is enabled, the Install dropdowns are automatically updated to match. This ensures that the install step targets the same build that Cabs just produced. You can still override the Install fields manually after the auto-fill.
+
+Build Queue window
+After clicking Start ABS the ABS — Build Queue window opens (or is brought to the front if already open). It has two panels:
+
+Left panel — queue list
+Shows all jobs (waiting, running, done, failed, canceled) as cards.
+Each card displays the job number, git branch, per-step config summary, and the current state with a colored icon.
+▲ / ▼ buttons reorder waiting jobs.
+✕ cancels a waiting job immediately or requests cancellation of the running job (kills the child process tree via Windows Job Objects).
+＋ New Job opens the configuration GUI to queue an additional job while one is already running. Up to 4 jobs can be queued at a time.
+📊 Dashboard regenerates dashboard.html from all logs in ABS_LOGS and opens it in the default browser (see ABS Run Dashboard).
+Click a completed, failed, or canceled card to review its saved step details and log in the right panel. Click the running card to return to the live view.
+Right panel — job progress
+Header shows the active job number and git branch.
+A step card for each pipeline stage (Build / Cabs / Install) with:
+A colored status icon: ○ pending · ◎ running · ✔ passed · ✘ failed · — skipped.
+The selected configuration inline with the step name (e.g. Cabs Release · Epiq).
+A live elapsed timer that ticks while the step is running.
+A summary line (Pending / Running… / Passed in MM:SS / Failed / Skipped).
+A scrollable log output panel that streams every line written to the log file in real time (updated every 300 ms), with horizontal and vertical scroll.
+An Open Log button to open the current log file in Notepad.
+The window stays open after all steps complete until you close it manually. It is fully resizable.
+
+Analyze a failed job with Copilot
+Enable Analyze failures with Copilot while adding the job and choose a model. If a selected stage fails, ABS automatically analyzes it in the selected view folder before sending the FAILED email. The report is appended to the job log and included in the email body and attached log. Analysis does not change the failed result or run another pipeline step. You can also select a failed job and click Analyze with Copilot to run it manually.
+
+The picker includes current Copilot CLI model IDs and accepts a model ID typed manually. GitHub does not expose the account-specific /models screen programmatically, so Copilot validates availability when analysis starts. If the selected model is rejected, ABS retries once with auto.
+
+Copilot CLI must be installed, on PATH, and signed in before analysis can run. ABS checks this when the job form opens. When the CLI is missing, the analysis checkbox and model picker are disabled and the form shows:
+
+winget install GitHub.Copilot
+copilot login
+After installation, restart ABS. The prompt instructs Copilot to inspect only relevant source/build files; it must not modify files or run build, install, or deployment commands.
+
+ABS Run Dashboard
+The 📊 Dashboard button in the Build Queue window (or running generate_abs_dashboard.py / generate_abs_dashboard.exe directly) scans the ABS_LOGS folder and writes a self-contained dashboard.html report, then opens it in the default browser.
+
+When opened from the Build Queue, the dashboard stays live for that ABS session: queue and step changes regenerate the report, and the browser page refreshes every five seconds.
+
+The dashboard is a date-matrix grid:
+
+Columns — individual run dates (newest → oldest, left → right).
+Rows — unique ULTVMQ view paths.
+Cells — one card per run on that date, showing the start time, git branch, and colour-coded step badges: B (Build) · C (Cabs) · I (Install). Each card links directly to its log file.
+Badge colours: green = pass · red = fail · yellow = canceled · blue = incomplete · grey = skipped.
+
+Standalone dashboard exe
+When AutomatedBuildSequence.exe is launched it deploys a copy of generate_abs_dashboard.exe into ABS_LOGS. You can run it directly from that folder (no Python required) to regenerate the dashboard at any time:
+
+ABS_LOGS\generate_abs_dashboard.exe
+Or pass a custom logs directory:
+
+ABS_LOGS\generate_abs_dashboard.exe --logs-dir "D:\Logs\ABS_LOGS"
+Add --no-open to generate dashboard.html without opening the browser. Add --refresh-seconds 5 to make the generated page refresh itself every five seconds.
+
+Run dashboard from source
+python Scripts\generate_abs_dashboard.py
+python Scripts\generate_abs_dashboard.py --logs-dir "D:\Logs\ABS_LOGS"
+python Scripts\generate_abs_dashboard.py --no-open
+python Scripts\generate_abs_dashboard.py --refresh-seconds 5
+Target system check
+Before the Install step runs, the tool verifies that the remote target is ready. This check can be triggered manually with the Check button, or is run automatically when Start ABS is clicked with the Install step enabled.
+
+Two conditions must pass:
+
+Online — the target responds to ping.
+TargetSetupLastRun set — the TargetSetupLastRun environment variable must exist under HKCU\Environment for the US_Sysengr2 user. This variable is written by TargetSetup.bat:
+L:\Testware\Bin\Scripts\TargetSetup.bat
+Run this script on the target machine once before using the Install step.
+The result is shown in the status label below the Simulator field:
+
+Blue — check in progress.
+Green — target is online and ready for remote install via SiTool.
+Red — check failed with a description of the problem.
+If the check fails when Start ABS is clicked, an error dialog is shown and the pipeline does not proceed.
+
+Install step internals
+When the Install step runs, the tool performs the following in order:
+
+Creates a unique, timestamped Windows SMB share (ABS_<mmdd_HHMMSS>) pointing at the local vault folder. The share is unconditionally deleted when the Install step finishes (pass or fail).
+Derives the remote machine's credentials from its hostname:
+Username: US_Sysengr2
+Password: Run<hostname_lowercase>4Th3$$$
+Pushes SMB credentials to the remote machine's Windows Credential Manager via cmdkey so that SiTool can authenticate back to the share.
+Runs NukeHost.bat on the remote machine (F:\host\bin\NukeHost.bat) to shut down the running application before installing.
+Sends taskkill /F /IM SiTool.exe to kill any existing SiTool instance on the remote machine.
+Mounts the remote C$ share and starts streaming the remote C:\Deployment\Logs\<latest-run>\SiTool.log into the local pipeline log in real time.
+Runs SiTool.exe (C:\Deployment\Tools\SiTool.exe) on the remote machine pointing at the install manifest and APPS folder under the SMB share. Always passes -auto -NoSelfUpgrade -NoReboot -norollback; also passes -patchInstall when Patch Upgrade is selected.
+All remote commands are executed via PsExec.exe with the -i 1 flag so they run inside the active interactive session on the remote machine.
+
+Email notifications
+Emails are sent from notifications_ABS@philips.com (overridable via the --email-from CLI flag).
+The subject includes the current git branch at the end, e.g.: Automated Build Sequence: Build Started [my-branch]
+Timestamps in subjects and log entries use the local timezone with a short abbreviation (e.g. IST, PDT, CEST).
+One email is sent per step transition: START, PASS, FAILED, SKIPPED. The full log is attached when it is ≤ 5 MB; otherwise just the tail.
+Emails are silently skipped when SMTP server / from / to is missing — the reason is recorded in the log.
+SMTP settings (server, port, TLS) can be supplied via CLI flags (--smtp-server, --smtp-port, --smtp-tls); they default to the internal Philips mail relay and are not exposed in the GUI.
+Requirements
+Windows with Python 3.11+ (Tkinter included) — 3.11 is required because Run.bat uses the embedded Python 3.11 installation from ToolsBasePath, and the script uses X | Y union type hints (Python 3.10+). The pre-built exe requires no Python at all.
+Tools\PsExec.exe (bundled inside the exe; also present in releases\)
+Tools\es.exe (bundled inside the exe; used to auto-populate the View Path combo box — falls back to os.walk when not present)
+Network access to the SMTP server for email notifications
+TargetSetup.bat must have been run on the remote target machine at least once before using the Install step
+Layout
+Assets\
+    gear.ico                        Application icon
+Scripts\
+    AutomatedBuildSequence.py       Main script
+    gui_entry.py                    PyInstaller entry point for AutomatedBuildSequence.exe (injects --gui)
+    dashboard_entry.py              PyInstaller entry point for generate_abs_dashboard.exe
+    generate_abs_dashboard.py       Standalone log parser and HTML dashboard generator
+    Run.bat                         GUI launcher (uses pythonw.exe from ToolsBasePath)
+    build_local.bat                 Local utility to build both EXEs with PyInstaller
+Tools\
+    PsExec.exe                      Used by the Install step
+    es.exe                          Everything Search CLI; used to auto-populate the View Path combo box
+releases\                           Built by CI; contains the latest published EXE
+Logs
+Each GUI run writes a separate, timestamped log file:
+
+ABS_LOGS\ABS_log_YYYYMMDD_HHMMSS.log
+The ABS_LOGS folder is created next to the exe (when running the packaged binary) or next to AutomatedBuildSequence.py (when running from source). Each job's log covers all three pipeline steps from start to finish. The live log stream in the queue window reads directly from this file.
+
+When AutomatedBuildSequence.exe is first launched it also deploys generate_abs_dashboard.exe into ABS_LOGS. Clicking 📊 Dashboard (or running generate_abs_dashboard.exe directly) writes dashboard.html into the same folder.
+
+
+Your changes are being autosaved.

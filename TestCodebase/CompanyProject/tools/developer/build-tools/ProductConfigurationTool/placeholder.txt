@@ -1,0 +1,164 @@
+
+Previewing README.md
+Product Configuration Tool
+A modern WPF desktop application for comparing and updating FATM and SOS data, plus a set of related validation and utility workflows used by the product configuration team.
+
+Overview
+This .NET 8 WPF application helps you:
+
+Load FATM and SOS files from CSV or Excel sources.
+Compare FATM and SOS option statuses.
+Run FATM-driven product comparisons from the SOS-FATM comparison window.
+Compare FATM Excel sheets directly, including sheet selection for Excel-based FATM files.
+Handle the special Demo Option Availability workflow with automatic Sales Demo matching.
+Apply FATM changes back to SOS for pending differences.
+Validate SOS data and mutual exclusion rules.
+Launch additional tools such as PMS comparison, AST assets, Dev tools, and the CMAT Audit Tool.
+Update generated templates by copying CSV inputs, running GenerateTemplates.exe, and moving outputs into the templates folder.
+Download a bundled FATM reference template.
+Main features
+File configuration
+Use the configuration dialog to select FATM and SOS files.
+FATM can be provided as CSV or Excel.
+Excel FATM files are converted to a temporary CSV internally for comparison.
+The selected FATM sheet is preserved and can be changed from the SOS-FATM comparison window.
+Comparison workflows
+Basic comparison: compare the first two columns / row-level key-value data.
+SOS-FATM comparison: open a dedicated window to compare a FATM product header against a selected SOS product.
+FATM-driven comparison: compare a selected FATM sheet/product header with the matching SOS product.
+Demo comparison: when the FATM sheet is Demo Option Availability, the app compares against the SOS Sales Demo column and updates that column when changes are applied.
+Other utilities
+Sales Demo validation window.
+SOS validation preview.
+Mutual exclusion validation for Sales Demo rows.
+PMS comparison window.
+AST Assets window.
+Dev tools window.
+CMAT Audit Tool launcher.
+Update Templates workflow for preparing generated outputs.
+FATM template help / download.
+UI highlights
+Main window
+The main window is titled Product Configuration Tool and uses a modern card-based layout.
+
+Common actions include:
+
+Select FATM
+Select SOS
+Compare
+Compare Selected Sheet
+SOS-FATM comparison
+Apply Changes
+Configure SOS
+Validate Sales Demo
+Validate DB / SOS / Mutual Exclusion
+Audit
+PMS Compare
+AST Assets
+Add New LO/FO
+Update Templates
+Dev Tools
+FATM Template Help
+SOS-FATM comparison window
+This window lets you:
+
+Choose a FATM sheet when the FATM file is Excel.
+Select a FATM product header.
+Select an SOS product.
+Compare FATM option statuses against SOS.
+Apply the differences back to SOS.
+For Excel FATM files, the sheet dropdown is shown only when needed. Cover sheets and transducer availability sheets are filtered out.
+
+Prerequisites
+Windows
+Visual Studio 2022 or later recommended
+.NET 8 SDK
+Build and run
+In Visual Studio
+Open the solution in Visual Studio.
+Restore NuGet packages if prompted.
+Build the solution.
+Start debugging.
+With dotnet CLI
+From the solution root:
+
+dotnet restore
+dotnet build
+dotnet run --project FATM_desktop_app
+Usage
+Basic configuration
+Click Configure SOS.
+Select the SOS file and FATM file.
+If FATM is an Excel file, choose the sheet to use.
+The app will load both files and run an initial comparison automatically.
+Basic comparison
+Load FATM and SOS files.
+Click Compare.
+Review differences in the DataGrid.
+Use Show Matches to include matching rows.
+Use Case Insensitive to relax comparison sensitivity.
+FATM sheet/product comparison
+Load FATM and SOS files.
+Open SOS-FATM comparison.
+Select the FATM sheet if Excel is used.
+Select a FATM product header and SOS product.
+Click Compare (FATM options only).
+Click Apply Changes to push pending FATM values into SOS.
+Demo Option Availability workflow
+Select the Demo Option Availability FATM sheet.
+The app will try to auto-select Sales Demo in SOS.
+Compare the FATM product header against the SOS Sales Demo column.
+Apply changes to update the SOS Sales Demo column for the selected product.
+Update Templates workflow
+Click Update Templates.
+Select a CSV file in the source directory.
+The app expects both SystemOptionsSpec.csv and ConfigurationData.csv in that folder.
+It copies the CSV files to GenerateTemplates\Debug_GenerateTemplates.
+If GenerateTemplates.exe is present, the app runs it and moves generated files into Templates.
+Project layout
+FATM_desktop_app/App.xaml
+FATM_desktop_app/MainWindow.xaml
+FATM_desktop_app/MainWindow.xaml.cs
+FATM_desktop_app/SosFatmComparisonWindow.xaml
+FATM_desktop_app/SosFatmComparisonWindow.xaml.cs
+FATM_desktop_app/OptionStatus.cs
+FATM_desktop_app/ViewModels/MainViewModel.cs
+FATM_desktop_app/Services/
+FATM_desktop_app/Commands/
+Key data model
+OptionStatus is the main comparison row model. It tracks:
+
+ProductName
+OptionName
+FatmStatus
+SosStatus
+State
+ChangeStatus
+It implements INotifyPropertyChanged so the UI updates automatically.
+
+Notes on current behavior
+Comparison results may be shown as Match, Difference, Diff, or Missing depending on the workflow.
+Apply Changes updates only rows marked as pending differences.
+For Demo comparisons, the app updates the SOS Sales Demo column instead of the standard option status column.
+Temporary CSV files are created when Excel FATM sheets are selected.
+Troubleshooting
+If comparison actions are disabled, make sure both FATM and SOS files are loaded.
+If the sheet dropdown does not appear, FATM is likely a CSV file rather than Excel.
+If no SOS product matches a FATM sheet, check product naming conventions.
+If GenerateTemplates.exe is not found, place it in GenerateTemplates\Debug_GenerateTemplates.
+If you see file binding issues, confirm that the view models implement INotifyPropertyChanged.
+License
+No license file is currently included. Add one if you plan to distribute the project.
+
+Contributing
+Create a branch.
+Make focused changes.
+Test the relevant workflow.
+Open a pull request.
+If you want, I can also update this README with:
+
+a quick-start section,
+screenshots,
+and a clearer architecture diagram.
+
+Your changes are being autosaved.
